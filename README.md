@@ -259,6 +259,19 @@ light, or the meter being asleep, not a software issue, since the framing
 is verified byte-for-byte against NK's own reference source and worked
 examples.
 
+**Works indoors but fails consistently outdoors in direct sun** --
+confirmed on real hardware: direct sunlight is IR-rich enough to blind the
+receiver outright (A/B tested repeatedly -- shielding the connection point
+from direct sun with a hand/jacket made `diagnose` succeed immediately;
+removing the shield made it fail again, every time). For a permanent
+outdoor mount, put a small opaque hood/sleeve over the connection point
+(heat-shrink tubing, dark tape, a small 3D-printed shade) that blocks
+ambient sun without blocking the direct line-of-sight between the cable
+tip and the meter's IR window, and orient the pair so the sun isn't
+shining straight into the connector. `collect` already retries every
+interval and just logs a warning on a failed cycle rather than crashing,
+so once shaded it recovers on its own with no restart needed.
+
 **Permission denied opening the HID device or serial port** -- make sure
 your user is in the `dialout` (serial) and `plugdev` (HID) groups, then
 log out and back in:
