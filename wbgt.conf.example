@@ -1,0 +1,48 @@
+# wbgt.conf – configuration for wbgt-logger.py
+#
+# Copy this file to the same directory as wbgt-logger.py and edit as needed.
+# All values shown below are defaults; comment out any line to use the default.
+
+[device]
+# Meter model.  Supported values:
+#   ht30        – Extech HT30 WBGT meter
+#   kestrel5400 – Kestrel 5400 Environmental Meter (NK USB-IR cable)
+model = kestrel5400
+
+# Serial port the meter is connected to. Only used for model=ht30.
+# The Kestrel 5400's NK USB-IR cable is NOT a serial port -- it's a Silicon
+# Labs CP2110 HID-to-UART bridge (auto-detected by USB vendor/product ID
+# 0x10c4:0x0892 in link_protocol.Cp2110Port). This value is ignored for
+# model=kestrel5400 but must still be a real path for the once-per-run
+# existence check on ht30.
+port = /dev/ttyUSB0
+
+[gps]
+# Set enabled = false (or simply remove the GPS hardware) to disable GPS entirely.
+# When the device is missing or no fix arrives the latitude/longitude columns
+# will contain "null" — the logger will NOT fail.
+enabled = false
+port = /dev/ttyACM0
+
+[logging]
+# Directory where date-stamped CSV files are written.
+output_dir = output
+
+# Seconds between readings.  Reads snap to clock boundaries.
+interval = 60
+
+[kestrel5400]
+# Only used when [device] model = kestrel5400.
+#
+# baud is CONFIRMED from NK doc 355204 ("LiNK Communications Protocol" Rev
+# AC, p.106 "IR Port"): the NK USB-IR cable operates at 38400 baud.
+baud = 38400
+
+# Field codes to pull out of each "Get Data Snapshot" reading, per NK doc
+# 355204 Table 12 ("Field Name Codes"). CONFIRMED against real hardware
+# 2026-07-23 via `python3 wbgt-logger.py diagnose`: all four values below
+# matched the meter's own on-screen WBGT/Globe Temp/Air/RH readings.
+field_air_temp = 2
+field_rh = 5
+field_globe_temp = 4
+field_wbgt = 27

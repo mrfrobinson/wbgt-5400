@@ -1,0 +1,6 @@
+output/
+wbgt.conf
+__pycache__/
+*.pyc
+.venv/
+upload.sh

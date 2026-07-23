@@ -1,0 +1,34 @@
+#!/bin/bash
+# upload.sh -- Optional: upload yesterday's CSV file to a remote server via SFTP.
+#
+# This is a template. Copy it to upload.sh, fill in your own remote details
+# below (or export the same names as environment variables before running),
+# and optionally wire it into cron/systemd timers. upload.sh is gitignored
+# so your real host/credentials never get committed.
+
+set -euo pipefail
+
+# Local variables
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+OUTPUT_DIR="${WBGT_OUTPUT_DIR:-$SCRIPT_DIR/output}"
+DATE=$(date -d "yesterday" +%Y%m%d)
+SOURCE_FILE="$OUTPUT_DIR/wbgt1_${DATE}.csv"
+
+# Remote variables -- fill these in, or set as environment variables.
+REMOTE_USER="${WBGT_UPLOAD_USER:?set WBGT_UPLOAD_USER or edit this script}"
+REMOTE_HOST="${WBGT_UPLOAD_HOST:?set WBGT_UPLOAD_HOST or edit this script}"
+REMOTE_DIR="${WBGT_UPLOAD_DIR:?set WBGT_UPLOAD_DIR or edit this script}"
+SSH_KEY="${WBGT_UPLOAD_KEY:?set WBGT_UPLOAD_KEY or edit this script}"
+
+if [[ ! -f "$SOURCE_FILE" ]]; then
+    echo "File $SOURCE_FILE does not exist locally. Exiting."
+    exit 1
+fi
+
+sftp -i "$SSH_KEY" "${REMOTE_USER}@${REMOTE_HOST}" <<EOF
+cd "$REMOTE_DIR"
+put "$SOURCE_FILE"
+exit
+EOF
+
+echo "Uploaded $SOURCE_FILE to ${REMOTE_USER}@${REMOTE_HOST}:${REMOTE_DIR}."

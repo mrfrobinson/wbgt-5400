@@ -1,0 +1,13 @@
+[Unit]
+Description=WBGT CSV logger (HT30 / Kestrel 5400)
+After=default.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/mike/wbgt-5400
+ExecStart=/usr/bin/env python3 /home/mike/wbgt-5400/wbgt-logger.py collect
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
