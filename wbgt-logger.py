@@ -153,11 +153,32 @@ def read_kestrel5400(port: str, deadline: float, cfg: configparser.ConfigParser)
         )
 
     client = link_protocol.Kestrel5400(port=port, baud=baud)
-    timeout = max(1.0, deadline - time.monotonic())
-    try:
-        fields = client.get_data_snapshot(overall_timeout=timeout)
-    except (link_protocol.Kestrel5400Error, hid.HIDException) as exc:
-        raise RuntimeError(f"Kestrel 5400: {exc}") from exc
+
+    # Retry on transient IR-link errors (NACKs, timeouts) -- confirmed on
+    # real hardware that an occasional "Bad Checksum/Resend Packet" NACK or
+    # timeout happens even on a well-aligned/shielded connection, since IR
+    # is an inherently noisier physical medium than a wired link. A single
+    # bad packet shouldn't cost a whole logging interval. Retry policy is
+    # kept here (logger level) rather than inside link_protocol.py, which
+    # only knows how to make one clean attempt.
+    max_attempts = 3
+    last_exc: Exception | None = None
+    fields: list[link_protocol.SnapshotField] = []
+    for attempt in range(1, max_attempts + 1):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        timeout = max(1.0, remaining)
+        try:
+            fields = client.get_data_snapshot(overall_timeout=timeout)
+            last_exc = None
+            break
+        except (link_protocol.Kestrel5400Error, hid.HIDException) as exc:
+            last_exc = exc
+            if attempt < max_attempts and deadline - time.monotonic() > 1.0:
+                time.sleep(0.5)
+    if last_exc is not None:
+        raise RuntimeError(f"Kestrel 5400: {last_exc} (after {max_attempts} attempts)") from last_exc
 
     by_code = {f.field_code: f for f in fields}
 
